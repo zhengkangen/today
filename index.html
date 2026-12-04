@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="今日清单">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>今日清单</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#16191d; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb;
+          --red:#b91c1c; --redbg:#fde8e8; --amber:#92400e; --amberbg:#fef3c7; --done:#9ca3af; --mebg:#e8f0fe; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111418; --card:#1b1f24; --text:#e8eaed; --muted:#9aa0a6; --line:#2d333b; --accent:#60a5fa;
+            --red:#fca5a5; --redbg:#3b1414; --amber:#fcd34d; --amberbg:#3a2c0b; --done:#6b7280; --mebg:#1c2940; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--text); }
+  body { font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; font-size:17px; line-height:1.55;
+         padding:max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  .wrap { max-width:640px; margin:0 auto; }
+  .hidden { display:none !important; }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  h1 { font-size:24px; margin:4px 0 2px; }
+  .sub { color:var(--muted); font-size:14px; }
+  .top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:12px; }
+  .btn { border:1px solid var(--line); background:var(--card); border-radius:10px; padding:7px 12px; font-size:15px; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .banner { border-radius:12px; padding:10px 14px; margin:0 0 12px; font-size:15px; }
+  .banner.red { background:var(--redbg); color:var(--red); font-weight:600; }
+  .banner.amber { background:var(--amberbg); color:var(--amber); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:12px; }
+  .card h2 { font-size:16px; margin:0 0 8px; color:var(--muted); font-weight:600; }
+  .summary { font-size:18px; font-weight:600; }
+  ul.acts { list-style:none; margin:0; padding:0; }
+  ul.acts li { display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); }
+  ul.acts li:first-child { border-top:none; padding-top:2px; }
+  ul.acts input { width:24px; height:24px; margin:2px 0 0; flex:none; accent-color:var(--accent); }
+  ul.acts li.done .txt { color:var(--done); text-decoration:line-through; }
+  .tag { display:inline-block; font-size:13px; font-weight:600; color:var(--accent); border:1px solid var(--accent);
+         border-radius:6px; padding:0 6px; margin-right:6px; line-height:1.6; }
+  .none { color:var(--muted); }
+  details summary { cursor:pointer; color:var(--muted); font-weight:600; font-size:16px; }
+  ul.plain { margin:8px 0 0; padding-left:20px; }
+  ul.plain li { margin:6px 0; }
+  .note { white-space:normal; }
+  .hist { display:flex; flex-wrap:wrap; gap:8px; }
+  .hist .btn.on { border-color:var(--accent); color:var(--accent); }
+  .foot { display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:13px; margin-top:6px; }
+  .lock { margin-top:18vh; text-align:center; }
+  .lock input { width:100%; max-width:340px; font:inherit; font-size:20px; letter-spacing:1px; text-align:center; padding:12px;
+                border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--text); margin:16px 0 10px; }
+  .err { color:var(--red); min-height:1.5em; font-size:15px; }
+  /* 下单卡片 */
+  .card h2 .count { float:right; color:var(--text); }
+  .ghead { font-size:14px; font-weight:700; color:var(--muted); letter-spacing:1px; margin:14px 0 0; padding-bottom:4px; border-bottom:2px solid var(--line); }
+  .ghead:first-of-type { margin-top:4px; }
+  ul.acts li { border-top:1px solid var(--line); }
+  ul.acts li:first-child { border-top:none; padding-top:10px; }
+  .body { flex:1; min-width:0; }
+  .l1 { display:flex; align-items:flex-start; gap:8px; }
+  .lhs { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; }
+  .side { font-size:14px; font-weight:700; color:#fff; border-radius:6px; padding:0 7px; line-height:1.75; }
+  .side.buy { background:#dc2626; } .side.sell { background:#2563eb; } .side.other { background:#6b7280; }
+  .code { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:.5px; }
+  .name { font-weight:600; }
+  .copy { flex:none; border:1px solid var(--line); background:var(--bg); border-radius:8px; padding:3px 10px; font-size:14px; }
+  .l2 { margin-top:3px; }
+  .l3 { margin-top:3px; color:var(--muted); font-size:15px; }
+  ul.acts li.expired { opacity:.45; }
+  .exp { display:inline-block; font-size:13px; font-weight:600; color:var(--muted); border:1px dashed var(--muted); border-radius:6px; padding:0 6px; margin-left:6px; line-height:1.6; }
+  .hero { text-align:center; font-size:26px; font-weight:700; padding:16px 0 12px; }
+  .hero .sub { font-size:15px; font-weight:400; margin-top:4px; }
+  /* 标签页 */
+  .tabs { display:flex; background:var(--line); border-radius:10px; padding:3px; margin:0 0 12px; }
+  .tabs button { flex:1; border:none; background:transparent; border-radius:8px; padding:7px 0; font-size:16px; font-weight:600; color:var(--muted); }
+  .tabs button.on { background:var(--card); color:var(--text); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  .tabs.small button { font-size:15px; padding:5px 0; }
+  /* 语言：卡片复习 */
+  .fc { text-align:center; padding:4px 0 2px; }
+  .fc .meta { font-size:13px; color:var(--muted); }
+  .fc .zh { font-size:23px; font-weight:700; margin:12px 0 4px; }
+  .fc .ask { font-size:14px; color:var(--muted); margin-bottom:16px; }
+  .fc .say { font-size:23px; font-weight:700; color:var(--accent); margin:14px 0 8px; line-height:1.4; }
+  .fc .alt, .fc .avoid, .fc .fnote { font-size:15px; margin:8px 0; text-align:left; }
+  .fc .avoid s { color:var(--red); }
+  .fc .fnote { color:var(--muted); }
+  .btn.big { width:100%; padding:12px; font-size:17px; margin-top:6px; }
+  .btn.sm { padding:3px 10px; font-size:14px; flex:none; }
+  .btn.bad { color:var(--red); border-color:var(--red); }
+  .row2 { display:flex; gap:10px; margin-top:16px; }
+  .row2 .btn { flex:1; padding:12px; font-size:17px; }
+  .speak { text-decoration:underline dotted; text-underline-offset:4px; cursor:pointer; }
+  .donebig { font-size:21px; font-weight:700; margin:6px 0 4px; }
+  .sw { display:flex; align-items:center; gap:10px; font-size:16px; margin:8px 0; }
+  .sw input { width:22px; height:22px; margin:0; accent-color:var(--accent); flex:none; }
+  .tip { font-size:14px; color:var(--muted); margin-top:8px; }
+  /* 语言：课文对话 */
+  details.les { border-top:1px solid var(--line); padding:10px 0 4px; }
+  details.les:first-of-type { border-top:none; }
+  details.les summary { color:var(--text); font-size:16px; }
+  .dlg h3 { font-size:15px; color:var(--muted); margin:14px 0 6px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .ln { padding:8px 12px; border-radius:12px; margin:6px 0; background:var(--bg); cursor:pointer; border:2px solid transparent; }
+  .ln.me { background:var(--mebg); margin-left:28px; }
+  .ln .who { font-size:13px; font-weight:700; color:var(--muted); }
+  .ln .nt { font-size:13px; color:var(--muted); margin-top:2px; }
+  .ln .hid { display:none; color:var(--accent); font-weight:600; }
+  .ln.playing { border-color:var(--accent); }
+  .ln.turn { border:2px dashed var(--accent); }
+  #dialogs.mask .ln.me:not(.shown) .tx, #dialogs.mask .ln.me:not(.shown) .nt { display:none; }
+  #dialogs.mask .ln.me:not(.shown) .hid { display:block; }
+  /* 观察中：离触发最近 */
+  ul.near { list-style:none; padding-left:0; margin:0 0 10px; }
+  ul.near li { margin:8px 0; }
+  .gap { display:inline-block; font-size:13px; font-weight:700; color:var(--muted); border:1px solid var(--line); border-radius:6px;
+         padding:0 6px; margin-right:6px; line-height:1.6; white-space:nowrap; }
+  .gap.hot { color:var(--amber); background:var(--amberbg); border-color:transparent; }
+  #nearBox:not(.hidden) + details { border-top:1px solid var(--line); padding-top:10px; }
+  /* 复习：两种模式、录音、情景卡 */
+  #rmode { margin:2px 0 12px; }
+  .fc .zh.long, .fc .say.long { font-size:19px; }
+  .fc .mine { color:var(--muted); }
+  .recrow { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+  .recrow .btn:disabled { opacity:.45; }
+  .btn.rec { color:#fff; background:var(--red); border-color:var(--red); }
+  .recmsg { font-size:14px; color:var(--muted); min-height:1.4em; margin-top:6px; }
+  .listen-hint { font-size:20px; font-weight:700; margin:16px 0 4px; }
+  /* 随手记 / 写回 */
+  textarea, .fillform input, #wbKey { width:100%; font:inherit; font-size:17px; padding:10px 12px; border:1px solid var(--line); border-radius:10px;
+    background:var(--bg); color:var(--text); }
+  textarea { resize:vertical; margin:10px 0 4px; }
+  ul.sent { list-style:none; padding:0; margin:0; }
+  ul.sent li { padding:7px 0; border-top:1px solid var(--line); font-size:15px; }
+  ul.sent li:first-child { border-top:none; }
+  .st { font-size:12px; font-weight:700; border-radius:6px; padding:0 6px; margin-right:6px; white-space:nowrap; }
+  .st.ok { color:var(--muted); border:1px solid var(--line); } .st.wait { color:var(--amber); background:var(--amberbg); }
+  .st.done { color:var(--accent); border:1px solid var(--accent); } .st.new { color:#fff; background:var(--red); }
+  .reply { margin:6px 0 2px; padding:6px 10px; border-left:3px solid var(--accent); font-size:15px; line-height:1.5; }
+  .l4 { margin-top:6px; display:inline-flex; width:100%; align-items:center; gap:8px; flex-wrap:wrap; }
+  .filled { font-size:14px; color:var(--accent); font-weight:600; }
+  .fillform { margin-top:8px; padding:10px; border:1px dashed var(--line); border-radius:10px; }
+  .fillform .two { display:flex; gap:8px; margin:8px 0; } .fillform .two label { flex:1; font-size:13px; color:var(--muted); }
+  .fillform .row2 { margin-top:8px; } .fillform .row2 .btn { padding:9px; font-size:16px; }
+  ol.steps { padding-left:20px; margin:6px 0 10px; font-size:15px; } ol.steps li { margin:4px 0; }
+  /* 原声链接（只放链接，课程内容在 Lyra 原页面里） */
+  .lk { display:block; text-decoration:none; color:inherit; border:1px solid var(--line); border-radius:12px; padding:9px 12px; margin:6px 0; }
+  .lk .t { color:var(--accent); font-weight:600; }
+  .lk .t::after { content:" ›"; }
+  .lk .sub { font-size:14px; margin-top:1px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 解锁 -->
+  <div id="lock" class="lock hidden">
+    <h1>今日清单</h1>
+    <div class="sub">第一次使用请输入密码，之后这台手机会记住</div>
+    <form id="lockForm" autocomplete="off">
+      <input id="pw" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="密码（短横线可以不输）">
+      <div class="err" id="err"></div>
+      <button class="btn primary" type="submit" id="unlockBtn">解锁</button>
+    </form>
+  </div>
+
+  <!-- 内容 -->
+  <div id="main" class="hidden">
+    <div class="top">
+      <div><h1 id="title">今日清单</h1><div class="sub" id="when"></div></div>
+      <button class="btn" id="refresh">刷新</button>
+    </div>
+    <div class="tabs hidden" id="tabs"><button data-tab="list" class="on">理财</button><button data-tab="lang" id="langTab">语言</button><button data-tab="note" id="noteTab">随手记</button></div>
+    <div id="listView">
+      <div id="banners"></div>
+      <div class="card hidden" id="heroCard"><div class="hero" id="hero"></div></div>
+      <div class="card" id="summaryCard"><div class="summary" id="summary"></div></div>
+      <div class="card" id="actsCard"><h2>可以操作<span class="count" id="count"></span></h2><div id="acts"></div></div>
+      <div class="card" id="watchCard">
+        <div id="nearBox" class="hidden"><h2>离触发最近<span class="count">10% 以内</span></h2><ul class="near" id="near"></ul></div>
+        <details id="watchBox"><summary id="watchTitle">观察中</summary><ul class="plain" id="watch"></ul></details>
+      </div>
+      <div class="card" id="noteCard"><h2>补充</h2><div class="note" id="note"></div></div>
+      <div class="card" id="histCard"><h2>最近几天</h2><div class="hist" id="hist"></div></div>
+      <div class="card hidden" id="listEmpty"><div class="none">还没有理财建议</div></div>
+    </div>
+    <div id="langView" class="hidden">
+      <div class="tabs small" id="lf"><button data-f="all">全部</button><button data-f="en">英语</button><button data-f="de">德语</button></div>
+      <div class="card"><h2>今天复习<span class="count" id="rcount"></span></h2>
+        <div class="tabs small" id="rmode"><button data-m="speak">开口说</button><button data-m="listen">只听不说</button></div>
+        <div id="review"></div>
+      </div>
+      <div class="card"><h2>课文对话</h2>
+        <label class="sw"><input type="checkbox" id="maskYou">遮住“你”的台词，自己先说</label>
+        <div class="tip">点任意一句听读音；点“播放”从头读整段，遮住时读到你的台词会停下等你说。</div>
+        <div id="dialogs"></div>
+      </div>
+      <div class="card"><h2>朗读</h2>
+        <label class="sw"><input type="checkbox" id="setAuto">看答案时自动朗读</label>
+        <label class="sw"><input type="checkbox" id="setSlow">读慢一点</label>
+        <div class="tip">"开口说"模式看答案后可以点"录我的"跟读，录音只在这台手机里，换下一张就删掉，不会上传。</div>
+        <div class="tip">声音太机械：iPhone“设置 → 辅助功能 → 朗读内容 → 声音”，在英语、德语里各下载一个“增强”或“高级”音质的声音。没有声音时先看看静音开关和音量。</div>
+      </div>
+    </div>
+    <div id="noteView" class="hidden">
+      <div class="card"><h2>记一句</h2>
+        <div class="tabs small" id="nkind"><button data-k="记账">记账</button><button data-k="提醒">提醒</button><button data-k="帮我查">帮我查</button><button data-k="其他">其他</button></div>
+        <textarea id="noteText" rows="3" placeholder="写一句话，下次你在电脑上找我时，我来处理"></textarea>
+        <div class="tip" id="nkindTip" style="margin-top:0"></div>
+        <button class="btn primary big" id="noteSend">记下来</button>
+        <div class="recmsg" id="noteMsg"></div>
+      </div>
+      <div class="card"><h2>最近记的<span class="count" id="outCount"></span></h2><div class="tip" style="margin:0 0 6px">你下次在电脑上找我时，我处理完会在每条下面回复</div><ul class="sent" id="sentList"></ul></div>
+      <div class="card"><h2>写回设置</h2><div id="wb"></div></div>
+    </div>
+    <div class="foot"><span id="status"></span><button class="btn" id="lockBtn">锁定</button></div>
+  </div>
+
+  <div id="empty" class="lock hidden"><h1>今日清单</h1><div class="sub" id="emptyMsg">还没有内容</div></div>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const KEY_STORE = 'k1', DATA_STORE = 'd1';
+  const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const b64e = u8 => { let s = ''; u8.forEach(b => s += String.fromCharCode(b)); return btoa(s); };
+  const norm = p => p.toLowerCase().replace(/[\s\-_]/g, '');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+  const bjToday = () => new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+  const dayLabel = d => { const t = new Date(d + 'T12:00:00+08:00');
+    return `${t.getUTCMonth()+1}月${t.getUTCDate()}日 ` + new Intl.DateTimeFormat('zh-CN', {timeZone:'Asia/Shanghai', weekday:'short'}).format(t); };
+  const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.codePointAt(0)) | 0; return (h >>> 0).toString(36); };
+
+  let payload = null;   // 解密后的内容
+  let viewing = 0;      // 正在看第几条（0 = 最新）
+  let fromCache = false, checkedAt = null;
+
+  async function deriveKey(pw, salt, iter) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(pw)), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2', salt:b64d(salt), iterations:iter, hash:'SHA-256'}, base, 256));
+  }
+  async function decrypt(raw, data) {
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64d(data.iv)}, key, b64d(data.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+  const storedKey = () => { try { return JSON.parse(localStorage.getItem(KEY_STORE)); } catch (e) { return null; } };
+
+  const getJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const setJ = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+  // 拿最新的加密数据；网络不通就用手机里上次存的。清单 data.json，语言卡 lang.json，同一个密码
+  async function fetchEnc(name, store) {
+    try {
+      const r = await fetch(name + '?t=' + Date.now(), {cache:'no-store'});
+      if (!r.ok) throw new Error(r.status);
+      const data = await r.json();
+      localStorage.setItem(store, JSON.stringify(data));
+      return [data, false];
+    } catch (e) { return [getJ(store, null), true]; }
+  }
+
+  function show(id) { ['lock', 'main', 'empty'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+
+  async function open() {
+    const [[data, offline], [ld]] = await Promise.all([fetchEnc('data.json', DATA_STORE), fetchEnc('lang.json', LANG_STORE)]);
+    fromCache = offline; if (!offline) checkedAt = new Date();
+    const ref = data || ld;
+    if (!ref) { $('emptyMsg').textContent = '连不上网络，手机里也还没有存过内容。请联网后再打开。'; return show('empty'); }
+    const k = storedKey();
+    if (!k || k.salt !== ref.salt) { show('lock'); return; }
+    const raw = b64d(k.key);
+    try { payload = data ? await decrypt(raw, data) : {entries: []}; }
+    catch (e) { localStorage.removeItem(KEY_STORE); $('err').textContent = '密码已更换，请重新输入'; return show('lock'); }
+    await loadLang(raw, ld); await loadWKey(raw);
+    render(); show('main'); afterOpen();
+  }
+
+  $('lockForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const pw = $('pw').value; if (!norm(pw)) return;
+    $('err').textContent = ''; $('unlockBtn').disabled = true; $('unlockBtn').textContent = '解锁中…';
+    try {
+      let data = getJ(DATA_STORE, null), ld = getJ(LANG_STORE, null);
+      if (!data && !ld) { [data] = await fetchEnc('data.json', DATA_STORE); [ld] = await fetchEnc('lang.json', LANG_STORE); }
+      const ref = data || ld;
+      const raw = await deriveKey(pw, ref.salt, ref.iter);
+      payload = data ? await decrypt(raw, data) : {entries: []};
+      if (!data) await decrypt(raw, ld);   // 只有语言卡时，用它验证密码
+      localStorage.setItem(KEY_STORE, JSON.stringify({salt:ref.salt, key:b64e(raw)}));
+      await loadLang(raw, ld); await loadWKey(raw);
+      $('pw').value = ''; viewing = 0; render(); show('main'); afterOpen();
+    } catch (err) { $('err').textContent = '密码不对，请再试一次'; }
+    $('unlockBtn').disabled = false; $('unlockBtn').textContent = '解锁';
+  });
+
+  function render() {
+    const entries = payload.entries || [];
+    if (!entries.length && !lang) { $('emptyMsg').textContent = '还没有内容'; return show('empty'); }
+    renderTabs();
+    $('listEmpty').classList.toggle('hidden', !!entries.length);
+    [...$('listView').children].forEach(c => { if (c.id !== 'listEmpty' && !entries.length) c.classList.add('hidden'); });
+    if (!entries.length) { header(); return; }
+    $('banners').classList.remove('hidden');
+    if (viewing >= entries.length) viewing = 0;
+    const e = entries[viewing], today = bjToday();
+
+    const b = [];
+    if (viewing > 0) b.push(`<div class="banner amber">正在看 ${dayLabel(e.date)} 的记录。<a href="#" id="back">回到最新</a></div>`);
+    else if (e.date !== today) b.push(`<div class="banner red">还没有今天（${dayLabel(today)}）的建议，下面是 ${dayLabel(e.date)} 的，别照着它操作。</div>`);
+    if (e.test) b.push(`<div class="banner amber">这是测试内容，不是真实建议。</div>`);
+    if (e.auto) b.push(`<div class="banner amber">程序按规则自动生成，还没经过核对（没有数据检查、复盘和新闻）。</div>`);
+    if (fromCache) b.push(`<div class="banner amber">现在连不上网，显示的是手机里上次存的内容。</div>`);
+    $('banners').innerHTML = b.join('');
+    const back = $('back'); if (back) back.onclick = ev => { ev.preventDefault(); viewing = 0; render(); };
+
+    $('summaryCard').classList.toggle('hidden', !e.summary);
+    $('summary').innerHTML = e.summary ? fmt(e.summary) : '';
+
+    renderActs(e);
+
+    // 观察中：每条可能带 gap（离触发还差多少 %，上传时从文字里算出来）；10% 以内最近的 5 条放最前面，下面仍是完整列表
+    const watch = e.watch || [];
+    const wt = w => typeof w === 'string' ? w : w.t, wg = w => (typeof w === 'string' || w.gap == null) ? null : +w.gap;
+    const pill = w => wg(w) == null ? '' : `<span class="gap${wg(w) <= 3 ? ' hot' : ''}">差 ${wg(w)}%</span>`;
+    const near = watch.filter(w => wg(w) != null && wg(w) <= 10).sort((a, b) => wg(a) - wg(b)).slice(0, 5);
+    $('watchCard').classList.toggle('hidden', !watch.length);
+    $('nearBox').classList.toggle('hidden', !near.length);
+    $('near').innerHTML = near.map(w => `<li>${pill(w)}${fmt(wt(w))}</li>`).join('');
+    $('watchTitle').textContent = `${near.length ? '全部观察中' : '观察中'}（${watch.length}）`;
+    $('watch').innerHTML = watch.map(w => `<li>${pill(w)}${fmt(wt(w))}</li>`).join('');
+
+    $('noteCard').classList.toggle('hidden', !e.note);
+    $('note').innerHTML = e.note ? fmt(e.note) : '';
+
+    $('histCard').classList.toggle('hidden', entries.length < 2);
+    $('hist').innerHTML = entries.map((x, i) => `<button class="btn ${i === viewing ? 'on' : ''}" data-i="${i}">${dayLabel(x.date)}</button>`).join('');
+    $('hist').querySelectorAll('button').forEach(btn => btn.onclick = () => { viewing = +btn.dataset.i; render(); window.scrollTo(0, 0); });
+
+    $('status').textContent = fromCache ? '离线' : (checkedAt ? new Intl.DateTimeFormat('zh-CN', {timeZone:'Asia/Shanghai', hour:'2-digit', minute:'2-digit', hour12:false}).format(checkedAt) + ' 检查过更新（北京时间）' : '');
+    cleanup(entries);
+    header();
+  }
+
+  function header() {
+    if (tab === 'note') {
+      $('title').textContent = '随手记';
+      $('when').textContent = wtoken ? '加密后存到你的私有仓库，下次你找我时处理' : '还没设置写回钥匙，见下面的"写回设置"';
+      return;
+    }
+    if (tab === 'lang') {
+      const n = lg => lang.cards.filter(c => c.lang === lg).length, seen = lang.cards.filter(c => srs[c.id]).length;   // 已学 = 开口说模式学过的
+      $('title').textContent = '语言练习';
+      $('when').textContent = `英语 ${n('en')} 张 · 德语 ${n('de')} 张，已学 ${seen} 张`;
+      return;
+    }
+    const entries = payload.entries || [];
+    if (!entries.length) { $('title').textContent = '今日清单'; $('when').textContent = ''; return; }
+    const e = entries[viewing];
+    $('title').textContent = viewing === 0 ? '今日清单' : dayLabel(e.date);
+    $('when').textContent = `${dayLabel(e.date)} ${e.time || ''} 的${e.auto ? '自动初稿' : '建议'}`;
+  }
+
+  // ---------- 下单卡片 ----------
+  const bjNow = () => {   // 北京时间 'YYYY-MM-DD HH:MM'，用来和过期时间直接比大小
+    const p = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit',
+      hour:'2-digit', minute:'2-digit', hour12:false}).formatToParts(new Date());
+    const g = t => p.find(x => x.type === t).value;
+    return `${g('year')}-${g('month')}-${g('day')} ${g('hour') === '24' ? '00' : g('hour')}:${g('minute')}`;
+  };
+  const addDays = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+  // A股当天 15:00 收盘后作废；美股"今晚"到第二天早上 6:00（冬令时 5:00 收盘）作废；待办等不自动作废
+  function expiry(a, date) {
+    if (a.until) return [a.until, '已过期'];
+    if (['开盘', '盘中', '收盘前'].includes(a.tag)) return [`${date} 15:00`, '已收盘'];
+    if (a.tag === '今晚') return [`${addDays(date, 1)} 06:00`, '美股已收盘'];
+    return null;
+  }
+  const GROUP_ORDER = ['数据', '华泰', '支付宝', 'MOMO', 'DBS'];
+  const groupOf = a => a.tag === '数据' ? '数据' : (a.app || (a.tag === '待办' ? '待办' : '其他'));
+  const GROUP_LABEL = { '数据':'先核对数据', '待办':'待办', '其他':'其他' };
+
+  function itemHTML(a, id, done, ex, extra) {
+    const tag = a.tag ? `<span class="tag">${esc(a.tag)}</span>` : '';
+    const exp = ex ? `<span class="exp">${ex}</span>` : '';
+    let inner;
+    if (a.side || a.code || a.name) {
+      const cls = /买/.test(a.side || '') ? 'buy' : /卖/.test(a.side || '') ? 'sell' : 'other';
+      inner = `<div class="l1"><div class="lhs">${a.side ? `<span class="side ${cls}">${esc(a.side)}</span>` : ''}` +
+        `${a.code ? `<span class="code">${esc(a.code)}</span>` : ''}${a.name ? `<span class="name">${esc(a.name)}</span>` : ''}</div>` +
+        `${a.code ? `<button class="copy" data-code="${esc(a.code)}">复制代码</button>` : ''}</div>` +
+        `<div class="l2">${tag}${[a.qty, a.price].filter(Boolean).map(esc).join(' · ')}${exp}</div>` +
+        (a.text ? `<div class="l3">${fmt(a.text)}</div>` : '') + (extra || '');
+    } else {
+      inner = `<div>${tag}${fmt(a.text || '')}${exp}</div>`;
+    }
+    return `<li class="${done ? 'done' : ''} ${ex ? 'expired' : ''}"><input type="checkbox" data-id="${id}" ${done ? 'checked' : ''} aria-label="做完了">` +
+           `<div class="body txt">${inner}</div></li>`;
+  }
+
+  function renderActs(e) {
+    const acts = e.actions || [], now = bjNow(), latest = viewing === 0;
+    let left = 0;
+    const items = acts.map((a, i) => {
+      const id = `done:${e.date}:${i}:${hash(JSON.stringify(a))}`, done = localStorage.getItem(id) === '1';
+      const x = expiry(a, e.date), ex = x && now >= x[0] ? x[1] : '';
+      if (!done && !ex) left++;
+      return { g: groupOf(a), html: itemHTML(a, id, done, ex, fillHTML(a, id)) };
+    });
+    const groups = [...new Set([...GROUP_ORDER, ...items.map(x => x.g).filter(g => g !== '待办'), '待办'])]
+      .filter(g => items.some(x => x.g === g));
+    $('acts').innerHTML = groups.map(g => `<div class="ghead">${esc(GROUP_LABEL[g] || g)}</div>` +
+      `<ul class="acts">${items.filter(x => x.g === g).map(x => x.html).join('')}</ul>`).join('');
+
+    // 最上面一眼看清：今天要不要动
+    const isToday = e.date === bjToday();
+    let hero = '';
+    if (!acts.length) hero = isToday || !latest ? `${isToday ? '今天' : '这一天'}不用操作` : '';
+    else if (isToday && latest && left === 0) hero = '今天的操作都处理完了<div class="sub">做完的已打勾，没做的已过时间</div>';
+    $('heroCard').classList.toggle('hidden', !hero);
+    $('hero').innerHTML = hero;
+    $('actsCard').classList.toggle('hidden', !acts.length);
+    $('count').textContent = acts.length ? (left ? `还剩 ${left} 项` : '都处理完了') : '';
+
+    $('acts').querySelectorAll('input[type=checkbox]').forEach(cb => cb.addEventListener('change', () => {
+      cb.checked ? localStorage.setItem(cb.dataset.id, '1') : localStorage.removeItem(cb.dataset.id);
+      renderActs(e);
+    }));
+    $('acts').querySelectorAll('.copy').forEach(btn => btn.addEventListener('click', () => copyCode(btn)));
+    wireFill(e, acts);
+  }
+
+  // 成交回传：卡片下面"回传成交" → 小表格（数量、成交价先按卡片填好）→ 加密后写进 inbox，第二天早上我直接记账
+  let openFill = null;
+  const num1 = s => { const m = String(s || '').replace(/,/g, '').match(/\d+(?:\.\d+)?/); return m ? m[0] : ''; };
+  function fillHTML(a, id) {
+    if (!a.side || !wtoken) return '';
+    const fid = id.replace(/^done:/, 'fill:'), got = localStorage.getItem(fid);
+    if (openFill !== id) return `<div class="l4">${got ? `<span class="filled">${esc(got)}</span>` : ''}` +
+      `<button class="btn sm fill" data-id="${id}">${got ? '改一下' : '回传成交'}</button></div>`;
+    return `<div class="fillform" data-id="${id}"><div class="tabs small fst"><button data-s="filled" class="on">全部成交</button>` +
+      '<button data-s="partial">部分成交</button><button data-s="none">没成交</button></div>' +
+      `<div class="two"><label>数量 / 金额<input class="fq" inputmode="decimal" value="${esc(num1(a.qty))}"></label>` +
+      `<label>成交价<input class="fp" inputmode="decimal" value="${esc(num1(a.price))}"></label></div>` +
+      '<input class="fn" placeholder="备注（可不填）"><div class="row2"><button class="btn fcancel">取消</button><button class="btn primary fsend">回传</button></div></div>';
+  }
+  function wireFill(e, acts) {
+    $('acts').querySelectorAll('.fill').forEach(b => b.onclick = () => { openFill = b.dataset.id; renderActs(e); });
+    const f = $('acts').querySelector('.fillform'); if (!f) return;
+    let status = 'filled';
+    f.querySelectorAll('.fst button').forEach(b => b.onclick = () => {
+      status = b.dataset.s; f.querySelectorAll('.fst button').forEach(x => x.classList.toggle('on', x === b));
+      f.querySelector('.two').classList.toggle('hidden', status === 'none');
+    });
+    f.querySelector('.fcancel').onclick = () => { openFill = null; renderActs(e); };
+    f.querySelector('.fsend').onclick = async () => {
+      const id = f.dataset.id, i = +id.split(':')[2], a = acts[i];
+      const qty = f.querySelector('.fq').value.trim(), price = f.querySelector('.fp').value.trim(), note = f.querySelector('.fn').value.trim();
+      const card = {}; ['tag', 'app', 'side', 'code', 'name', 'qty', 'price', 'text'].forEach(k => { if (a[k]) card[k] = a[k]; });
+      const label = status === 'none' ? '没成交' : `${status === 'partial' ? '部分成交' : '全部成交'} ${qty} @ ${price}`;
+      await enqueue({ type: 'fill', at: bjNow(), entry: e.date, idx: i, card, status, qty: status === 'none' ? '' : qty,
+                      price: status === 'none' ? '' : price, note }, `${a.name || a.code} ${a.side}：${label}`);
+      localStorage.setItem(id.replace(/^done:/, 'fill:'), '已回传：' + label); localStorage.setItem(id, '1');
+      openFill = null; renderActs(e);
+    };
+  }
+
+  async function copyCode(btn) {
+    const code = btn.dataset.code;
+    try { await navigator.clipboard.writeText(code); }
+    catch (err) {   // 老系统的备用办法
+      const t = document.createElement('textarea'); t.value = code; t.setAttribute('readonly', '');
+      t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+    }
+    btn.textContent = '已复制'; setTimeout(() => { btn.textContent = '复制代码'; }, 1500);
+  }
+
+  // 开着页面时，每分钟检查一次有没有操作过了时间
+  setInterval(() => { if (payload && !document.hidden && !$('main').classList.contains('hidden')) renderActs(payload.entries[viewing] || payload.entries[0]); }, 60000);
+
+  // 清掉已经不在最近记录里的打勾状态
+  function cleanup(entries) {
+    const keep = new Set(entries.map(x => x.date));
+    Object.keys(localStorage).filter(k => /^(done|fill):/.test(k) && !keep.has(k.split(':')[1])).forEach(k => localStorage.removeItem(k));
+  }
+
+
+  // ---------- 语言 ----------
+  // 卡片：正面中文意思 → 自己想 → 看答案（可朗读）→ 会了 / 不会。间隔 0/1/3/7/14/30 天，每天 10 张新卡。
+  // 学习进度只存在这台手机里（srs1），网页上传不会冲掉它。
+  const LANG_STORE = 'l1', SRS_STORE = 'srs1', NEW_STORE = 'lnew1', SET_STORE = 'lset1', FILTER_STORE = 'lf1';
+  const INT = [0, 1, 3, 7, 14, 30], NEW_PER_DAY = 10, LN = { en:'英语', de:'德语' };
+  let lang = null, langIv = null, byId = {}, langDirty = false, tab = 'list', sess = null, play = null, speakSeq = 0;
+  let srs = getJ(SRS_STORE, {}), lset = Object.assign({auto:true, slow:false, mask:false, mode:'speak'}, getJ(SET_STORE, {}));
+  // 两种模式各记各的进度："开口说" 用卡片 id，"只听不说" 用 L:id；只听模式不出情景题
+  const listening = () => lset.mode === 'listen';
+  const skey = id => (listening() ? 'L:' : '') + id, st = id => srs[skey(id)];
+  const KIND = { chunk:'句块', fix:'易错', say:'情景' }, KORDER = { chunk:0, fix:1, say:2 };
+  let filter = localStorage.getItem(FILTER_STORE) || 'all';
+
+  async function loadLang(raw, ld) {
+    if (!ld) { lang = null; langIv = null; return; }
+    if (lang && ld.iv === langIv) return;   // 没变就不打断正在复习的卡片
+    try {
+      lang = await decrypt(raw, ld); langIv = ld.iv; langDirty = true; sess = null;
+      byId = Object.fromEntries(lang.cards.map(c => [c.id, c]));
+    } catch (e) { lang = null; langIv = null; }
+  }
+
+  function renderTabs() {
+    $('tabs').classList.remove('hidden'); $('langTab').classList.toggle('hidden', !lang);
+    if (!lang && tab === 'lang') tab = 'list';
+    $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    $('listView').classList.toggle('hidden', tab !== 'list');
+    $('langView').classList.toggle('hidden', tab !== 'lang');
+    $('noteView').classList.toggle('hidden', tab !== 'note');
+    if (tab === 'note') markSeen();
+    $('noteTab').textContent = (n => n ? `随手记（${n}）` : '随手记')(unseen().length);
+    if (tab === 'note') renderNote();
+    if (lang) $('langTab').textContent = (n => n ? `语言（${n}）` : '语言')(sessFresh() ? sess.queue.length : queue().length);
+    if (tab === 'lang' && (langDirty || !sess || sess.day !== bjToday())) renderLang();
+  }
+  function setTab(t) {
+    if (t === tab) return;
+    if (tab === 'note') fresh = new Set();   // 离开随手记后，"新回复"标记就去掉
+    tab = t; if (t !== 'lang') { stopPlay(); resetRec(); }
+    renderTabs(); header(); window.scrollTo(0, 0);
+  }
+  $('tabs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setTab(b.dataset.tab); });
+
+  function renderLang() {
+    langDirty = false;
+    $('lf').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === filter));
+    $('maskYou').checked = lset.mask; $('setAuto').checked = lset.auto; $('setSlow').checked = lset.slow;
+    stopPlay(); resetRec(); sess = null; renderReview(); renderDialogs();
+  }
+  $('lf').addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b || b.dataset.f === filter) return;
+    filter = b.dataset.f; localStorage.setItem(FILTER_STORE, filter); renderLang(); renderTabs();
+  });
+
+  // ---- 复习 ----
+  const inF = c => (filter === 'all' || c.lang === filter) && !(listening() && c.kind === 'say');
+  const newKey = () => NEW_STORE + (listening() ? 'L' : '');
+  const newState = () => { const t = bjToday(), s = getJ(newKey(), {}); return s.date === t ? s : {date:t, n:0, extra:0}; };
+  function newCards() {   // 按课的顺序，"全部"时英德交替
+    const rank = {}; lang.lessons.forEach((l, i) => rank[l.id] = i);
+    const order = lg => lang.cards.map((c, i) => [c, i]).filter(([c]) => c.lang === lg && inF(c) && !st(c.id))
+      .sort((a, b) => (rank[a[0].lesson] ?? 99) - (rank[b[0].lesson] ?? 99) || (KORDER[a[0].kind] || 0) - (KORDER[b[0].kind] || 0) || a[1] - b[1]).map(x => x[0]);
+    const en = order('en'), de = order('de'), out = [];
+    for (let i = 0; i < Math.max(en.length, de.length); i++) { if (en[i]) out.push(en[i]); if (de[i]) out.push(de[i]); }
+    return out;
+  }
+  function queue() {
+    const t = bjToday(), ns = newState();
+    const due = lang.cards.filter(c => inF(c) && st(c.id) && st(c.id).due <= t)
+      .sort((a, b) => st(a.id).due.localeCompare(st(b.id).due) || st(a.id).b - st(b.id).b);
+    return [...due, ...newCards().slice(0, Math.max(0, NEW_PER_DAY + ns.extra - ns.n))].map(c => c.id);
+  }
+  const buildSession = () => { sess = { day: bjToday(), filter, mode: lset.mode, queue: queue(), flipped: false, done: 0 }; };
+  const sessFresh = () => sess && sess.day === bjToday() && sess.filter === filter && sess.mode === lset.mode;
+
+  function renderReview(auto) {
+    if (!sessFresh()) buildSession();
+    while (sess.queue.length && !byId[sess.queue[0]]) sess.queue.shift();
+    const listen = listening(), left = sess.queue.length;
+    $('rmode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === lset.mode));
+    $('rcount').textContent = left ? `还剩 ${left} 张` : '';
+    if (!left) {
+      if (sess.done) syncSrs(true);   // 今天这轮复习完了，进度传一份回去
+      const t = bjToday(), mine = lang.cards.filter(inF), seen = mine.filter(c => st(c.id));
+      const tomorrow = seen.filter(c => st(c.id).due <= addDays(t, 1)).length, more = newCards().length;
+      $('review').innerHTML = `<div class="fc"><div class="donebig">${sess.done ? '今天的复习做完了' : '今天没有要复习的'}</div>` +
+        `<div class="sub">${listen ? '只听模式' : '开口说'}：已学 ${seen.length} / ${mine.length} 张，明天要复习 ${tomorrow} 张</div>` +
+        (more ? `<button class="btn primary big" id="more">再学 ${Math.min(10, more)} 张新卡</button>` : '<div class="sub">所有卡片都学过了，按时回来复习就好</div>') + '</div>';
+      const m = $('more'); if (m) m.onclick = () => { const ns = newState(); ns.extra += 10; setJ(newKey(), ns); sess = null; renderReview(true); renderTabs(); };
+      return;
+    }
+    const c = byId[sess.queue[0]], isNew = !st(c.id), long = (s, n = 50) => String(s).length > n ? ' long' : '';
+    let h = `<div class="fc"><div class="meta">${LN[c.lang]} · ${esc(c.lesson || '')} · ${KIND[c.kind] || ''}${isNew ? ' · 新' : ''}</div>`;
+    const extras = () => (c.alt ? `<div class="alt">${esc(c.altLabel || '其他说法')}：<span class="${speechOf(c.alt) ? 'speak' : ''}" data-f="alt">${esc(c.alt)}</span></div>` : '') +
+      (c.mine ? `<div class="alt">你当时写的：<span class="mine">${esc(c.mine)}</span></div>` : '') +
+      (c.avoid ? `<div class="avoid">别说：<s>${esc(c.avoid)}</s></div>` : '') +
+      (c.note ? `<div class="fnote">${fmt(c.note)}</div>` : '') +
+      '<div class="row2"><button class="btn bad" id="no">不会</button><button class="btn primary" id="yes">会了</button></div>';
+    if (listen) {
+      if (!sess.flipped) h += '<div class="listen-hint">听一听，是什么意思？</div><div class="ask">可以多听几遍，想好了再看答案</div>' +
+        '<button class="btn big" data-f="say">播放</button><button class="btn primary big" id="flip">想好了，看答案</button>';
+      else h += `<div class="say speak${long(c.say)}" data-f="say">${esc(c.say)}</div><div class="zh${long(c.zh, 22)}">${fmt(c.zh)}</div>` + extras();
+    } else {
+      const ask = c.kind === 'say' ? `你会怎么说？用${LN[c.lang]}说出来` : `用${LN[c.lang]}怎么说？${c.kind === 'fix' ? '（这句容易说错）' : ''}`;
+      h += `<div class="zh${long(c.zh, 22)}">${fmt(c.zh)}</div><div class="ask">${ask}</div>`;
+      if (!sess.flipped) h += '<button class="btn primary big" id="flip">想好了，看答案</button>';
+      else h += `<div class="say speak${long(c.say)}" data-f="say">${esc(c.say)}</div>` +
+        '<div class="recrow"><button class="btn sm" data-f="say">朗读</button><button class="btn sm" id="recBtn">录我的</button>' +
+        '<button class="btn sm" id="mineBtn">听我的，再听标准</button></div><div class="recmsg" id="recMsg"></div>' + extras();
+    }
+    $('review').innerHTML = h + '</div>';
+    $('review').querySelectorAll('[data-f]').forEach(el => { if (el.tagName === 'BUTTON' || el.classList.contains('speak')) el.onclick = () => speak(c[el.dataset.f], c.lang); });
+    if (!sess.flipped) $('flip').onclick = () => { sess.flipped = true; renderReview(); if (lset.auto && !listen) speak(c.say, c.lang); };
+    else {
+      $('yes').onclick = () => answer(true); $('no').onclick = () => answer(false);
+      if (!listen) { $('recBtn').onclick = () => toggleRec(c); $('mineBtn').onclick = () => playMine(c); updateRecUI(); }
+    }
+    if (auto && listen && !sess.flipped) speak(c.say, c.lang);   // 只听模式：换卡时自动播放（点按钮触发的才放，避免突然出声）
+  }
+  $('rmode').addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b || b.dataset.m === lset.mode) return;
+    lset.mode = b.dataset.m; setJ(SET_STORE, lset); resetRec(); stopPlay(); sess = null;
+    renderReview(true); renderTabs(); header();
+  });
+
+  // ---- 跟读录音：只在内存里，换卡就删，不上传 ----
+  // iPhone 用过麦克风后会切到"通话"模式（走听筒、音量小）：录音前后切换声音模式（iOS 16.4+ 支持），回放时再按峰值放大
+  let rec = null, recStream = null, recUrl = null, recBlob = null, recFor = null, recTimer = null, actx = null;
+  const setSession = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} };
+  const recMsg = t => { const m = $('recMsg'); if (m) m.textContent = t || ''; };
+  const releaseMic = () => { if (!recStream) return; recStream.getTracks().forEach(t => t.stop()); recStream = null; setSession('playback'); };
+  function resetRec() {
+    clearTimeout(recTimer);
+    if (rec && rec.state === 'recording') { rec.onstop = null; try { rec.stop(); } catch (e) {} }
+    rec = null; releaseMic();
+    if (recUrl) URL.revokeObjectURL(recUrl);
+    recUrl = null; recBlob = null; recFor = null;
+  }
+  function updateRecUI() {
+    const r = $('recBtn'), m = $('mineBtn'); if (!r) return;
+    const cur = sess && sess.queue[0], has = recUrl && recFor === cur;
+    r.textContent = rec ? '停止录音' : (has ? '重录' : '录我的');
+    r.classList.toggle('rec', !!rec);
+    m.disabled = !has || !!rec;
+  }
+  async function toggleRec(c) {
+    if (rec) { rec.stop(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return recMsg('这台手机的浏览器不支持录音');
+    stopPlay();
+    setSession('play-and-record');
+    try { recStream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false}}); }
+    catch (e) { setSession('auto'); return recMsg('没有用麦克风的权限：弹窗里要点"允许"。点了不允许的话，关掉网页重新打开再试'); }
+    const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+    const chunks = [], mr = new MediaRecorder(recStream, type ? {mimeType: type} : undefined);
+    mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = () => {
+      clearTimeout(recTimer); releaseMic(); rec = null;
+      if (recUrl) URL.revokeObjectURL(recUrl);
+      recBlob = chunks.length ? new Blob(chunks, {type: mr.mimeType || type || 'audio/mp4'}) : null;
+      recUrl = recBlob ? URL.createObjectURL(recBlob) : null;
+      recFor = c.id; updateRecUI(); recMsg(recUrl ? '' : '没录到声音，再试一次');
+    };
+    mr.start(); rec = mr; recFor = c.id;
+    recTimer = setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, 15000);
+    updateRecUI(); recMsg('正在录音，说完点"停止录音"（最长 15 秒）');
+  }
+  function playMine(c) {
+    if (!recUrl || recFor !== c.id) return;
+    stopPlay(); setSession('playback');
+    const then = () => speak(c.say, c.lang);   // 先放你的，再放标准读音，方便对比
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return playPlain(then);
+    actx = actx || new Ctx();
+    const resumed = actx.state === 'suspended' ? actx.resume() : Promise.resolve();   // 要在点按的当下唤醒
+    resumed.then(() => recBlob.arrayBuffer()).then(b => new Promise((ok, bad) => actx.decodeAudioData(b, ok, bad))).then(buf => {
+      let peak = 0;
+      for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; } }
+      const g = actx.createGain(); g.gain.value = peak > 0.001 ? Math.min(6, 0.9 / peak) : 1;   // 放大到接近满音量，最多 6 倍
+      const src = actx.createBufferSource(); src.buffer = buf; src.connect(g); g.connect(actx.destination);
+      src.onended = () => { if (window._mineSrc === src) { window._mineSrc = null; then(); } };
+      window._mineSrc = src; window._mineGain = g.gain.value; src.start();
+    }).catch(() => playPlain(then));
+  }
+  function playPlain(then) {   // 备用：普通播放
+    const a = new Audio(recUrl); a.volume = 1; window._mine = a;
+    a.onended = then; a.play().catch(() => recMsg('播放失败，再录一次试试'));
+  }
+
+  function answer(ok) {
+    resetRec();
+    const id = sess.queue.shift(), t = bjToday(), k = skey(id);
+    if (!srs[k]) { const ns = newState(); ns.n++; setJ(newKey(), ns); }
+    const s = srs[k] || { b: 0, first: t };
+    s.b = ok ? Math.min(s.b + 1, INT.length - 1) : 0;   // 不会就从头来，今天稍后再出一次
+    if (!ok) s.f = (s.f || 0) + 1;   // 点"不会"的次数，回传后我出课时重点复习
+    s.due = addDays(t, INT[s.b]);
+    srs[k] = s; setJ(SRS_STORE, srs);
+    if (ok) sess.done++; else sess.queue.push(id);
+    sess.flipped = false; renderReview(true); renderTabs(); header();
+    $('review').closest('.card').scrollIntoView({block:'nearest'});
+  }
+
+  // ---- 朗读（手机自带的声音）----
+  const CJK = /[　-〿㐀-鿿＀-￯]/;
+  function speechOf(s) {   // 去掉中文说明、斜杠、省略号，只留要读的外语
+    s = String(s || '').replace(/（[^）]*）/g, ' ');
+    if (s.includes('：')) s = s.slice(s.lastIndexOf('：') + 1);
+    if (CJK.test(s)) return '';
+    return s.replace(/\(([^)]*)\)/g, '$1').replace(/([.?!])\s*\/\s*/g, '$1 ').replace(/\s*\/\s*/g, ', ')
+      .replace(/\.{3}|…/g, ', ').replace(/\s+,/g, ',').replace(/,(\s*,)+/g, ',').replace(/,\s*([.?!])/g, '$1')
+      .replace(/^[\s,]+|[\s,]+$/g, '').replace(/\s{2,}/g, ' ');
+  }
+  function speak(text, lg, onend) {
+    const seq = ++speakSeq, t = speechOf(text), done = () => { if (seq === speakSeq && onend) onend(); };
+    if (!t || !('speechSynthesis' in window)) return done();
+    const ss = window.speechSynthesis;
+    if (ss.speaking || ss.pending) ss.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = lg === 'de' ? 'de-DE' : 'en-US'; u.rate = lset.slow ? 0.7 : 0.95;   // 不指定具体声音，用手机设置里该语言的默认声音
+    let fired = false; const fin = () => { if (!fired) { fired = true; clearTimeout(timer); done(); } };
+    u.onend = fin; u.onerror = fin;
+    const timer = setTimeout(fin, 4000 + t.length * (lset.slow ? 180 : 120));   // 有的手机不报"读完了"，兜底
+    window._utter = u;   // 防止 iOS 提前回收导致读不完
+    ss.speak(u);
+  }
+  function stopPlay() {
+    play = null; speakSeq++;
+    if (window._mine) { window._mine.onended = null; window._mine.pause(); window._mine = null; }
+    if (window._mineSrc) { const x = window._mineSrc; window._mineSrc = null; try { x.stop(); } catch (e) {} }
+    if ('speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+    markPlay();
+  }
+
+  // ---- 课文对话 ----
+  function renderDialogs() {
+    const num = id => +id.split('-')[1];
+    const ls = lang.lessons.map((l, li) => [l, li]).filter(([l]) => filter === 'all' || l.lang === filter)
+      .sort((a, b) => num(b[0].id) - num(a[0].id) || b[0].lang.localeCompare(a[0].lang));
+    $('dialogs').classList.toggle('mask', lset.mask);
+    const links = l => !(l.links || []).length ? '' : '<div class="dlg"><h3><span>原声听力（Lyra）</span></h3>' +
+      '<div class="tip" style="margin-top:0">打开 Lyra 原课程页面听母语者录音、看逐句翻译。第一次打开要输入课程的访问密码。</div>' +
+      l.links.map(x => `<a class="lk" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><div class="t">${esc(x.title)}</div>` +
+        (x.scene ? `<div class="sub">${esc(x.scene)}</div>` : '') + '</a>').join('') + '</div>';
+    $('dialogs').innerHTML = ls.map(([l, li], k) => `<details class="les"${k === 0 ? ' open' : ''}><summary>${esc(l.title)}` +
+      `${(l.links || []).length ? `<span class="sub"> · 原声 ${l.links.length} 段</span>` : ''}</summary>` +
+      l.dialogs.map((g, d) => `<div class="dlg"><h3><span>${esc(g.title)}</span><button class="btn sm play" data-l="${li}" data-d="${d}">播放</button></h3>` +
+        g.lines.map((x, i) => `<div class="ln${x.who === '你' ? ' me' : ''}" data-l="${li}" data-d="${d}" data-i="${i}"><div class="who">${esc(x.who)}</div>` +
+          `<div class="tx">${esc(x.text)}</div>${x.note ? `<div class="nt">${fmt(x.note)}</div>` : ''}<div class="hid">轮到你说 · 说完点这里看答案</div></div>`).join('') +
+        '</div>').join('') + links(l) + '</details>').join('');
+  }
+  const lineEl = (li, d, i) => document.querySelector(`#dialogs .ln[data-l="${li}"][data-d="${d}"][data-i="${i}"]`);
+  const hiddenMine = el => $('dialogs').classList.contains('mask') && el.classList.contains('me') && !el.classList.contains('shown');
+  function markPlay() {
+    document.querySelectorAll('#dialogs .ln.playing, #dialogs .ln.turn').forEach(e => e.classList.remove('playing', 'turn'));
+    document.querySelectorAll('#dialogs .play').forEach(b => b.textContent = play && +b.dataset.l === play.li && +b.dataset.d === play.d ? '停止' : '播放');
+    const el = play && lineEl(play.li, play.d, play.i);
+    if (el) { el.classList.add(play.wait ? 'turn' : 'playing'); el.scrollIntoView({block:'nearest', behavior:'smooth'}); }
+  }
+  function playFrom(li, d, i) {
+    const L = lang.lessons[li], x = L.dialogs[d].lines[i];
+    if (!x) { play = null; return markPlay(); }
+    const el = lineEl(li, d, i);
+    play = { li, d, i, wait: !!el && hiddenMine(el) };
+    markPlay();
+    if (play.wait) { speakSeq++; return; }   // 停下来等你说
+    speak(x.text, L.lang, () => { if (play && play.li === li && play.d === d && play.i === i) playFrom(li, d, i + 1); });
+  }
+  $('dialogs').addEventListener('click', ev => {
+    if (ev.target.closest('.lk')) return stopPlay();   // 打开原声页面前先停掉朗读
+    const pb = ev.target.closest('.play');
+    if (pb) {
+      ev.preventDefault();
+      const li = +pb.dataset.l, d = +pb.dataset.d;
+      if (play && play.li === li && play.d === d) return stopPlay();
+      stopPlay();
+      document.querySelectorAll(`#dialogs .ln[data-l="${li}"][data-d="${d}"]`).forEach(e => e.classList.remove('shown'));
+      return playFrom(li, d, 0);
+    }
+    const el = ev.target.closest('.ln'); if (!el) return;
+    const li = +el.dataset.l, d = +el.dataset.d, i = +el.dataset.i, L = lang.lessons[li], x = L.dialogs[d].lines[i];
+    el.classList.add('shown');
+    if (play && play.wait && play.li === li && play.d === d && play.i === i) {   // 你说完了：听一遍标准说法，接着往下读
+      play.wait = false; markPlay();
+      return speak(x.text, L.lang, () => { if (play && play.li === li && play.d === d && play.i === i) playFrom(li, d, i + 1); });
+    }
+    stopPlay(); speak(x.text, L.lang);
+  });
+  $('maskYou').addEventListener('change', () => {
+    lset.mask = $('maskYou').checked; setJ(SET_STORE, lset); stopPlay();
+    document.querySelectorAll('#dialogs .ln.shown').forEach(e => e.classList.remove('shown'));
+    $('dialogs').classList.toggle('mask', lset.mask);
+  });
+  $('setAuto').addEventListener('change', () => { lset.auto = $('setAuto').checked; setJ(SET_STORE, lset); });
+  $('setSlow').addEventListener('change', () => { lset.slow = $('setSlow').checked; setJ(SET_STORE, lset); });
+
+  // ---------- 手机写回 ----------
+  // 写进私有仓库 zhengkangen/inbox（GitHub 的"小钥匙"只能写这一个仓库）。内容用今日清单同一个密码加密；
+  // 没网时先存在手机里（out1，已加密），有网再发。钥匙本身也加密保存（w1），锁定后要重新输密码才能用。
+  const INBOX = 'https://api.github.com/repos/zhengkangen/inbox', WKEY_STORE = 'w1', OUT_STORE = 'out1', SENT_STORE = 'sent1', SYNC_STORE = 'ss1';
+  let wtoken = null, wbState = '', nkind = '其他', restored = false, flushing = null;
+  // 我的回复：处理完手机留言后，跟着清单一起加密发回来（payload.replies）；没看过的在标签上显示数字
+  const SEEN_STORE = 'rs1'; let fresh = new Set();
+  const replies = () => (payload && payload.replies) || [];
+  const unseen = () => { const s = new Set(getJ(SEEN_STORE, [])); return replies().filter(r => r.st === 'done' && !s.has(r.f)).map(r => r.f); };
+  function markSeen() {
+    const u = unseen(); if (!u.length) return;
+    u.forEach(f => fresh.add(f)); setJ(SEEN_STORE, [...new Set([...getJ(SEEN_STORE, []), ...u])].slice(-300));
+  }
+  const KIND_TIP = { '记账':'写清金额和用途，比如：修车 2,300，信用卡', '提醒':'写清日期和事情，比如：12 月 9 日问老板欠薪',
+                     '帮我查':'写清要查什么，下次你找我时我告诉你结果', '其他':'什么都可以，下次你找我时我来处理' };
+  const gh = () => ({ Authorization: 'Bearer ' + wtoken, Accept: 'application/vnd.github+json' });
+  const rawKey = () => { const k = storedKey(); return k ? b64d(k.key) : null; };
+  async function encJSON(obj) {
+    const key = await crypto.subtle.importKey('raw', rawKey(), 'AES-GCM', false, ['encrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(obj))));
+    return {v:1, iv: b64e(iv), ct: b64e(ct)};
+  }
+  async function loadWKey(raw) {
+    wtoken = null; const w = getJ(WKEY_STORE, null);
+    if (w) try { wtoken = (await decrypt(raw, w)).t; } catch (e) {}
+  }
+  const stamp = () => `${bjNow().replace(' ', 'T').replace(':', '-')}-${String(new Date().getSeconds()).padStart(2, '0')}`;
+  async function enqueue(ev, label, kind) {
+    const name = `${stamp()}-${Math.random().toString(36).slice(2, 6)}${kind === 'ping' ? '-ping' : ''}.json`;
+    const path = (kind === 'lang' ? 'lang/srs-' : 'events/') + name, body = JSON.stringify(await encJSON(ev));
+    let out = getJ(OUT_STORE, []);
+    if (kind === 'lang') out = out.filter(x => !x.path.startsWith('lang/'));   // 进度只留最新一份
+    out.push({ path, body }); setJ(OUT_STORE, out);
+    if (label) { const s = getJ(SENT_STORE, []); s.unshift({ at: bjNow(), label, path }); setJ(SENT_STORE, s.slice(0, 20)); }
+    return flush();
+  }
+  function flush() { return flushing || (flushing = doFlush().finally(() => { flushing = null; })); }
+  async function doFlush() {
+    if (!wtoken) return 'nokey';
+    let r = 'ok';
+    while (getJ(OUT_STORE, []).length) {
+      const it = getJ(OUT_STORE, [])[0];
+      let res;
+      try {
+        res = await fetch(`${INBOX}/contents/${it.path}`, { method: 'PUT', headers: gh(), keepalive: it.body.length < 40000,
+          body: JSON.stringify({ message: 'add', content: b64e(new TextEncoder().encode(it.body)) }) });
+      } catch (e) { r = 'offline'; break; }
+      if ([401, 403, 404].includes(res.status)) { wbState = 'bad'; r = 'bad'; break; }
+      if (!res.ok && res.status !== 422) { r = 'error'; break; }   // 422：同名文件已在（上次其实发成功了）
+      setJ(OUT_STORE, getJ(OUT_STORE, []).filter(x => x.path !== it.path));
+      setJ(SENT_STORE, getJ(SENT_STORE, []).map(x => x.path === it.path ? Object.assign(x, {sent: true}) : x));
+      wbState = 'ok';
+    }
+    if (tab === 'note') renderNote();
+    return r;
+  }
+  function syncSrs(force) {   // 语言进度：有变化才传；平时最多半小时一次，复习完一轮马上传
+    if (!wtoken || !Object.keys(srs).length) return;
+    const h = hash(JSON.stringify(srs)), last = getJ(SYNC_STORE, {});
+    if (last.h === h || (!force && last.t && Date.now() - last.t < 30 * 60000)) return;
+    setJ(SYNC_STORE, { h, t: Date.now() });
+    enqueue({ type: 'srs', at: bjNow(), srs, lnew: getJ(NEW_STORE, null), lnewL: getJ(NEW_STORE + 'L', null) }, '', 'lang');
+  }
+  async function restoreSrs() {   // 手机里的学习进度没了（清过数据），从最近一次回传恢复
+    if (restored || !wtoken || Object.keys(srs).length) return; restored = true;
+    try {
+      const ls = await (await fetch(`${INBOX}/contents/lang`, { headers: gh() })).json();
+      const f = Array.isArray(ls) && ls.filter(x => x.name.endsWith('.json')).sort((a, b) => a.name.localeCompare(b.name)).pop();
+      if (!f) return;
+      const blob = await (await fetch(`${INBOX}/contents/${f.path}`, { headers: gh() })).json();
+      const snap = await decrypt(rawKey(), JSON.parse(new TextDecoder().decode(b64d(blob.content.replace(/\s/g, '')))));
+      if (!snap.srs || !Object.keys(snap.srs).length || Object.keys(srs).length) return;
+      srs = snap.srs; setJ(SRS_STORE, srs);
+      if (snap.lnew) setJ(NEW_STORE, snap.lnew); if (snap.lnewL) setJ(NEW_STORE + 'L', snap.lnewL);
+      setJ(SYNC_STORE, { h: hash(JSON.stringify(srs)), t: Date.now() });
+      sess = null; langDirty = true; renderTabs(); header();
+      $('status').textContent = `已从 ${snap.at} 的备份恢复语言学习进度`;
+    } catch (e) {}
+  }
+  function afterOpen() { $('noteMsg').textContent = ''; flush(); syncSrs(false); restoreSrs(); }
+
+  function renderNote() {
+    $('nkind').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === nkind));
+    $('nkindTip').textContent = KIND_TIP[nkind];
+    const pend = getJ(OUT_STORE, []).filter(x => x.path.startsWith('events/')).map(x => x.path);
+    const byF = Object.fromEntries(replies().map(r => [r.f, r])), name = path => path.split('/').pop();
+    const rows = getJ(SENT_STORE, []).map(x => ({ at: x.at, label: x.label, path: x.path, r: byF[name(x.path)] }));
+    const mine = new Set(rows.map(x => name(x.path)));   // 手机里没有记录的（比如清过数据），按我这边的记录补上
+    replies().filter(r => !mine.has(r.f)).forEach(r => rows.push({ at: r.at, label: r.what, path: 'events/' + r.f, r }));
+    rows.sort((a, b) => b.at.localeCompare(a.at));
+    $('outCount').textContent = pend.length ? `${pend.length} 条待发送` : '';
+    $('sentList').innerHTML = rows.length ? rows.slice(0, 25).map(x => {
+      const st = pend.includes(x.path) ? '<span class="st wait">待发送</span>' : !x.r ? '<span class="st ok">已发送</span>' :
+        x.r.st === 'done' ? '<span class="st done">已处理</span>' : '<span class="st ok">处理中</span>';
+      return `<li>${st}${x.r && fresh.has(x.r.f) ? '<span class="st new">新</span>' : ''}${esc(x.at.slice(5))} ${esc(x.label)}` +
+        (x.r && x.r.reply ? `<div class="reply">${fmt(x.r.reply)}</div>` : '') + '</li>';
+    }).join('') : '<li class="none">还没有记过</li>';
+    $('noteSend').disabled = !wtoken;
+    const w = $('wb');
+    if (!wtoken) {
+      w.innerHTML = '<div class="tip" style="margin-top:0">第一次用要在 GitHub 上生成一把只能写 inbox 这一个仓库的钥匙，输进来一次就行：</div>' +
+        '<ol class="steps"><li>手机浏览器打开 github.com，登录 zhengkangen</li><li>头像 → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</li>' +
+        '<li>名字随便写；Expiration 选一年；Repository access 选 Only select repositories → inbox</li>' +
+        '<li>Permissions → Repository permissions → Contents 选 Read and write</li><li>点 Generate token，复制以 github_pat_ 开头的那串，贴到下面</li></ol>' +
+        '<input id="wbKey" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github_pat_…"><button class="btn primary big" id="wbSave">保存并测试</button><div class="recmsg" id="wbMsg"></div>';
+      $('wbSave').onclick = saveWKey;
+    } else {
+      w.innerHTML = `<div>${wbState === 'bad' ? '<span class="st wait">钥匙失效</span>钥匙过期、被作废或权限不对，请重新生成一把' : '<span class="st ok">已连接</span>记下的内容会加密写进 inbox 仓库'}</div>` +
+        '<div class="recrow" style="justify-content:flex-start;margin-top:10px"><button class="btn sm" id="wbTest">测试连接</button><button class="btn sm bad" id="wbClear">清除钥匙</button></div><div class="recmsg" id="wbMsg"></div>';
+      $('wbTest').onclick = async () => { $('wbMsg').textContent = '测试中…'; const r = await enqueue({type:'ping', at: bjNow()}, '', 'ping');
+        $('wbMsg').textContent = { ok:'连接正常，可以写回', offline:'现在没网，有网时会自动发', bad:'钥匙失效或权限不对', error:'GitHub 暂时出错，稍后再试' }[r] || r; };
+      $('wbClear').onclick = () => { if (!confirm('清除后，这台手机就不能写回了（已记的不受影响）。确定？')) return;
+        localStorage.removeItem(WKEY_STORE); wtoken = null; wbState = ''; renderNote(); header(); if (payload) render(); };
+    }
+  }
+  async function saveWKey() {
+    const t = $('wbKey').value.trim(), m = $('wbMsg');
+    if (!/^(github_pat_|ghp_)\w+$/.test(t)) return m.textContent = '这不像 GitHub 钥匙：应该以 github_pat_ 开头，整串复制过来';
+    m.textContent = '测试中…';
+    let res;
+    try { res = await fetch(INBOX, { headers: { Authorization: 'Bearer ' + t, Accept: 'application/vnd.github+json' } }); }
+    catch (e) { return m.textContent = '连不上 GitHub，检查一下网络再试'; }
+    if (res.status === 401) return m.textContent = '钥匙不对或已过期';
+    if (res.status === 404) return m.textContent = '这把钥匙看不到 inbox 仓库：生成时 Repository access 要选 inbox';
+    if (!res.ok) return m.textContent = `GitHub 返回 ${res.status}，稍后再试`;
+    wtoken = t;
+    const r = await enqueue({type:'ping', at: bjNow()}, '', 'ping');
+    if (r === 'bad') { wtoken = null; setJ(OUT_STORE, getJ(OUT_STORE, []).filter(x => !x.path.includes('-ping'))); return m.textContent = '能看到仓库但不能写：Permissions 里 Contents 要选 Read and write'; }
+    setJ(WKEY_STORE, await encJSON({ t })); wbState = 'ok';
+    renderNote(); header(); if (payload) render();
+    $('wbMsg').textContent = r === 'ok' ? '连接成功，可以写回了' : '钥匙已保存，测试记录等有网时再发';
+    syncSrs(true);
+  }
+  $('nkind').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { nkind = b.dataset.k; renderNote(); } });
+  $('noteSend').addEventListener('click', async () => {
+    const t = $('noteText').value.trim(); if (!t) return;
+    $('noteSend').disabled = true;
+    const r = await enqueue({ type: 'note', at: bjNow(), kind: nkind, text: t }, `【${nkind}】${t.slice(0, 60)}`);
+    $('noteText').value = ''; $('noteSend').disabled = false;
+    $('noteMsg').textContent = { ok:'已发送，下次你找我时处理', offline:'现在没网，已存在手机里，有网时自动发', bad:'钥匙失效，已存在手机里，换好钥匙后自动发', error:'GitHub 暂时出错，已存在手机里，稍后自动重发' }[r] || '';
+  });
+  window.addEventListener('online', () => { if (wtoken) flush(); });
+
+  $('refresh').addEventListener('click', async () => { $('refresh').textContent = '刷新中…'; viewing = 0; await open(); $('refresh').textContent = '刷新'; });
+  $('lockBtn').addEventListener('click', () => {
+    stopPlay(); resetRec(); localStorage.removeItem(KEY_STORE); payload = null; lang = null; langIv = null; sess = null; wtoken = null;
+    $('err').textContent = ''; show('lock');
+  });
+  // 从别的应用切回来时自动检查更新；切走时停止朗读
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { stopPlay(); if (rec && rec.state === 'recording') rec.stop(); syncSrs(false); }
+    else if (payload) open();
+  });
+
+  open();
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    // 网页有新版本时，后台装好后自动刷新一次（第一次安装不刷新）
+    const had = !!navigator.serviceWorker.controller; let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
